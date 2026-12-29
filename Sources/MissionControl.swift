@@ -215,50 +215,79 @@ struct MissionControl {
     }
 
     private func dragSpace(_ id: UInt64, to index: Int) async throws {
-        _ = try await open()
-        var needsClose = true
-        defer { if needsClose { close() } }
-        let current = try snapshot().spaces
-        guard current.indices.contains(index) else { throw LayoutFailure(localized("A Space disappeared while applying the layout.")) }
-        if current[index].id == id { return }
-        guard let source = current.firstIndex(where: { $0.id == id }),
-              let row = try await wait(attempts: 12, for: {
-                  let children = displayControls()?.children.first { $0.identifier == "mc.spaces.list" }?.children
-                  return children?.count == current.count ? children : nil
-              }),
-              let origin = row[source].frame, let destination = row[index].frame else {
-            throw LayoutFailure(localized("Could not read the positions of Mission Control thumbnails."))
+        do {
+            var previousCursor: CGPoint?
+            defer {
+                close()
+                if let previousCursor { CGWarpMouseCursorPosition(previousCursor) }
+            }
+            _ = try await open()
+            let ids = try snapshot().spaces.map(\.id)
+            guard ids.indices.contains(index), let source = ids.firstIndex(of: id) else {
+                throw LayoutFailure(localized("A Space disappeared while applying the layout."))
+            }
+            if source == index { return }
+
+            let positioning = SpaceDrag(bounds: CGDisplayBounds(displayID), ids: ids, source: source, target: index)
+            let start = ContinuousClock.now
+            guard let placement = try await positioning.prepare(move: { point in
+                guard let cursor = CGEvent(source: nil)?.location else { throw dragFailure(index) }
+                previousCursor = cursor
+                try mouseEvent(.mouseMoved, at: point, to: index).post(tap: .cghidEventTap)
+            }, sample: dragSample, now: { start.duration(to: .now) }, sleep: { try await Task.sleep(for: $0) }) else {
+                throw LayoutFailure(localized("Could not read the positions of Mission Control thumbnails."))
+            }
+            try await drag(from: placement.start, to: placement.end, toIndex: index) {
+                positioning.isCurrent(placement, sample: try dragSample())
+            }
+            guard try await wait(attempts: 18, for: { try atIndex(id, index) ? true : nil }) != nil else {
+                throw dragFailure(index)
+            }
         }
-        let start = CGPoint(x: origin.midX, y: origin.midY)
-        let direction: CGFloat = source > index ? -1 : 1
-        let end = CGPoint(x: destination.midX + direction * destination.width / 4, y: destination.midY)
-        try await drag(from: start, to: end)
-        guard try await wait(attempts: 18, for: { try atIndex(id, index) ? true : nil }) != nil else {
-            throw LayoutFailure(AppLanguage.load().text("This version of macOS did not confirm that the Space moved to position %ld.", index + 1))
-        }
-        close()
-        needsClose = false
         try await Task.sleep(for: .milliseconds(350))
     }
 
-    private func drag(from start: CGPoint, to end: CGPoint) async throws {
-        let previous = CGEvent(source: nil)?.location
-        var cursor = start
-        func post(_ type: CGEventType, _ point: CGPoint) {
-            CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+    private func dragSample() throws -> SpaceDrag.Sample? {
+        let ids = try snapshot().spaces.map(\.id)
+        guard let list = displayControls()?.children.first(where: { $0.identifier == "mc.spaces.list" }),
+              let panel = list.frame else { return nil }
+        let row = list.children
+        guard row.count == ids.count else { return nil }
+        let frames = row.compactMap(\.frame)
+        guard frames.count == ids.count, try snapshot().spaces.map(\.id) == ids else { return nil }
+        return SpaceDrag.Sample(ids: ids, panel: panel, frames: frames)
+    }
+
+    private func dragFailure(_ index: Int) -> LayoutFailure {
+        LayoutFailure(AppLanguage.load().text("This version of macOS did not confirm that the Space moved to position %ld.", index + 1))
+    }
+
+    private func mouseEvent(_ type: CGEventType, at point: CGPoint, to index: Int) throws -> CGEvent {
+        guard let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left) else {
+            throw dragFailure(index)
         }
-        post(.mouseMoved, start)
+        return event
+    }
+
+    private func drag(from start: CGPoint, to end: CGPoint, toIndex index: Int, validate: () throws -> Bool) async throws {
+        try mouseEvent(.mouseMoved, at: start, to: index).post(tap: .cghidEventTap)
         try await Task.sleep(for: .milliseconds(200))
-        post(.leftMouseDown, start)
+        let mouseUp = try mouseEvent(.leftMouseUp, at: start, to: index)
+        guard try validate() else {
+            throw LayoutFailure(localized("Could not match desktops to their Mission Control thumbnails."))
+        }
+        try Task.checkCancellation()
+        try mouseEvent(.leftMouseDown, at: start, to: index).post(tap: .cghidEventTap)
         defer {
-            post(.leftMouseUp, cursor)
-            if let previous { CGWarpMouseCursorPosition(previous) }
+            let release = (try? mouseEvent(.leftMouseUp, at: mouseUp.location, to: index)) ?? mouseUp
+            release.post(tap: .cghidEventTap)
         }
         for step in 1...18 {
             try await Task.sleep(for: .milliseconds(35))
             let fraction = CGFloat(step) / 18
-            cursor = CGPoint(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction)
-            post(.leftMouseDragged, cursor)
+            let cursor = CGPoint(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction)
+            try mouseEvent(.leftMouseDragged, at: cursor, to: index).post(tap: .cghidEventTap)
+            mouseUp.location = cursor
         }
         try await Task.sleep(for: .milliseconds(150))
     }

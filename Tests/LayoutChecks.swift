@@ -26,7 +26,9 @@ struct LayoutChecks {
         precondition(SpaceRule(desktop: 3).title(in: .russian) == "Рабочий стол 3")
     }
 
-    static func main() throws {
+    @MainActor
+    static func main() async throws {
+        try await SpaceDragChecks.run()
         checkWindowMembership()
         checkLanguages()
         let narrow = PanelMetrics(width: 340, height: 170, count: 6)
