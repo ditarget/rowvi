@@ -3,6 +3,7 @@
 "Accessibility" = "Универсальный доступ";
 "Add App…" = "Добавить приложение…";
 "Add Desktop" = "Добавить рабочий стол";
+"All apps are in place" = "Все приложения расставлены";
 "App" = "Приложение";
 "Applied profile “%@”" = "Применён профиль «%@»";
 "Apply" = "Применить";
@@ -73,6 +74,7 @@
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Show Dock icon" = "Показывать иконку в Dock";
+"Start in the menu bar" = "Запускать без главного окна";
 "System Language" = "Системный язык";
 "The app did not allow Rowvi to resize its window." = "Приложение не разрешило изменить размер окна.";
 "The app did not allow Rowvi to restore its window size." = "Приложение не разрешило восстановить размер окна.";

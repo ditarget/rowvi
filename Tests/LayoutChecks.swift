@@ -29,6 +29,8 @@ struct LayoutChecks {
     @MainActor
     static func main() async throws {
         try await SpaceDragChecks.run()
+        try await WindowLaunchChecks.run()
+        try await ToastTimingChecks.run()
         checkWindowMembership()
         checkLanguages()
         let narrow = PanelMetrics(width: 340, height: 170, count: 6)

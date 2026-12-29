@@ -39,6 +39,7 @@ enum AccessibilityPermission {
 struct PreferencesView: View {
     @ObservedObject var model: RowviModel
     let updates: SPUStandardUpdaterController?
+    @AppStorage(WindowLaunch.key) private var startsInMenuBar = WindowLaunch.defaultStartsInMenuBar
     @ViewState private var showsDockIcon = DockVisibility.shown
     @ViewState private var launchesAtLogin = LoginLaunch.enabled
     @ViewState private var loginStatus = LoginLaunch.status
@@ -68,6 +69,7 @@ struct PreferencesView: View {
                     get: { launchesAtLogin },
                     set: setLoginLaunch
                 ))
+                Toggle(model.language.text("Start in the menu bar"), isOn: $startsInMenuBar)
                 if loginStatus == .requiresApproval {
                     Button(model.language.text("Approve launch at login in System Settings")) {
                         SMAppService.openSystemSettingsLoginItems()

@@ -46,6 +46,8 @@ To change the interface language, open **Settings → App → Language** and cho
 
 Under **Settings → App**, you can configure Rowvi to launch when you log in to macOS. If macOS requires approval, Rowvi prompts you to open Login Items settings. The **Profile at launch** setting applies whether you open Rowvi manually or it starts at login. By default, Rowvi leaves windows where they are.
 
+Enable **Settings → App → Start in the menu bar** to launch Rowvi without opening its main window. This setting works independently of **Show Dock icon**. When Rowvi successfully applies a profile at launch, the confirmation stays visible for 5 seconds. When you apply a profile manually, it stays visible for 2 seconds.
+
 > [!TIP]
 > Rowvi applies Space layouts on the primary display. To preserve the desktop order, disable **Automatically rearrange Spaces based on most recent use** in Mission Control settings.
 

@@ -73,23 +73,33 @@ final class RowviModel: ObservableObject {
 
     func applyLaunchProfile() {
         guard !applicationRequested, let profile = library.launchProfile else { return }
-        selectProfile(profile.id, prompt: false)
+        selectProfile(profile.id, prompt: false, mode: .launch)
     }
 
-    func selectProfile(_ id: UUID, prompt: Bool = true) {
+    func selectProfile(_ id: UUID) {
+        selectProfile(id, prompt: true, mode: .manual)
+    }
+
+    private func selectProfile(_ id: UUID, prompt: Bool, mode: ToastTiming.Mode) {
         guard !applying else { return }
         var updated = library
         guard updated.select(id) else { return }
         do {
             if id != library.selectedID { try save(updated) }
-            applySelected(prompt: prompt)
+            applySelected(prompt: prompt, mode: mode)
         } catch {
+            profileToast.dismiss()
             showError(error)
         }
     }
 
-    func applySelected(prompt: Bool = true) {
+    func applySelected() {
+        applySelected(prompt: true, mode: .manual)
+    }
+
+    private func applySelected(prompt: Bool, mode: ToastTiming.Mode) {
         guard !applying, storageError == nil else { return }
+        profileToast.dismiss()
         applicationRequested = true
         let profile = library.selected
         guard !profile.layout.spaces.isEmpty else { return }
@@ -98,7 +108,7 @@ final class RowviModel: ObservableObject {
             defer { applying = false }
             do {
                 try await LayoutStore.apply(profile, prompt: prompt)
-                profileToast.show(profile: profile.name)
+                profileToast.show(profile: profile.name, mode: mode)
             } catch {
                 showError(error, title: language.text("Could not fully apply profile “%@”", profile.name))
             }

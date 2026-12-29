@@ -61,7 +61,7 @@ $(CACHE)/NativeSpaces.o: Sources/NativeSpaces.m Sources/NativeSpaces.h Makefile
 check:
 	mkdir -p "$(CACHE)"
 	ditto Resources/ru.lproj .build/ru.lproj
-	$(SWIFTC) -swift-version 6 -target $(TARGET) -module-cache-path "$(CACHE)" Sources/AppLanguage.swift Sources/Layout.swift Sources/ProfileLibrary.swift Sources/PanelMetrics.swift Sources/WindowInventory.swift Sources/SpaceDrag.swift Tests/LayoutChecks.swift Tests/SpaceDragChecks.swift -o .build/layout-checks
+	$(SWIFTC) -swift-version 6 -target $(TARGET) -module-cache-path "$(CACHE)" Sources/AppLanguage.swift Sources/Layout.swift Sources/ProfileLibrary.swift Sources/PanelMetrics.swift Sources/WindowInventory.swift Sources/SpaceDrag.swift Sources/WindowLaunch.swift Sources/ToastTiming.swift Tests/*.swift -o .build/layout-checks
 	.build/layout-checks
 	plutil -lint Resources/Info.plist Resources/ru.lproj/Localizable.strings
 

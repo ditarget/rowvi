@@ -7,11 +7,20 @@ typealias ViewState<Value> = SwiftUI.State<Value>
 @main
 struct RowviApp: App {
     @NSApplicationDelegateAdaptor(LayoutAppDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(WindowLaunch.key) private var startsInMenuBar = WindowLaunch.defaultStartsInMenuBar
 
     var body: some Scene {
+        appDelegate.openWindow = openWindow
+        return scenes
+    }
+
+    @SceneBuilder private var scenes: some Scene {
         Window("Rowvi", id: "layout") {
-            LayoutPanel(model: appDelegate.model) { appDelegate.openWindow = $0 }
+            LayoutPanel(model: appDelegate.model)
         }
+        .defaultLaunchBehavior(startsInMenuBar ? .suppressed : .automatic)
+        .restorationBehavior(startsInMenuBar ? .disabled : .automatic)
         .defaultSize(width: 800, height: 220)
         .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unifiedCompact)
@@ -27,7 +36,6 @@ struct RowviApp: App {
 
 struct LayoutPanel: View {
     @ObservedObject var model: RowviModel
-    let registerOpenWindow: (OpenWindowAction) -> Void
     @Environment(\.openWindow) private var openWindow
     @FocusState private var focusedTile: UUID?
     @ViewState private var selection: UUID?
@@ -74,7 +82,6 @@ struct LayoutPanel: View {
         } message: {
             Text(issue ?? "")
         }
-        .onAppear { registerOpenWindow(openWindow) }
         .onChange(of: model.library.selectedID) {
             editor = nil
             selection = nil

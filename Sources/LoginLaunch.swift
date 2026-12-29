@@ -39,6 +39,12 @@ final class LayoutAppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard WindowLaunch.shouldOpenOnReopen(hasVisibleWindows: hasVisibleWindows), let openWindow else { return true }
+        openWindow(id: "layout")
+        return false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         updates?.startUpdater()
         installStatusMenu()
